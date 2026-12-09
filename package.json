@@ -1,7 +1,7 @@
 {
   "name": "llmesh",
   "version": "1.0.0",
-  "description": "",
+  "description": "A self-hosted, OpenAI-compatible gateway for intelligent multi-provider LLM routing and automatic failover.",
   "main": "src/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "dotenv": "^18.0.10",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "mongoose": "^9.13.3"
   }
 }

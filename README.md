@@ -1,12 +1,13 @@
 # LLMesh
 
-An LLM gateway built with TypeScript and Express.
+A self-hosted, OpenAI-compatible gateway for intelligent multi-provider LLM routing and automatic failover.
 
 ## Tech Stack
 
 - **Runtime:** Node.js (ESM)
 - **Framework:** Express 5
 - **Language:** TypeScript
+- **Database:** MongoDB (Mongoose)
 - **Dev Runner:** `tsx`
 - **Config:** `dotenv`
 
@@ -16,6 +17,7 @@ An LLM gateway built with TypeScript and Express.
 
 - Node.js
 - npm
+- MongoDB (local instance or hosted URI)
 
 ### Installation
 
@@ -25,15 +27,21 @@ npm install
 
 ### Configuration
 
-Create a `.env` file in the project root if you want to override defaults:
+Copy `.env.example` to `.env` in the project root and set the required values:
 
-```env
-PORT=3000
+```bash
+cp .env.example .env
 ```
 
-| Variable | Description | Default |
-| --- | --- | --- |
-| `PORT` | Port the Express server listens on | `3000` |
+```env
+PORT=11335
+MONGODB_URI=mongodb://localhost:27017/llmesh
+```
+
+| Variable | Description | Required | Example |
+| --- | --- | --- | --- |
+| `PORT` | Port the Express server listens on | Yes | `11335` |
+| `MONGODB_URI` | MongoDB connection string | Yes | `mongodb://localhost:27017/llmesh` |
 
 ### Running Locally
 
@@ -77,8 +85,13 @@ Health check endpoint.
 ```text
 .
 ├── src/
-│   └── server.ts      # Express application entry point
-├── dist/              # Compiled JavaScript output
+│   ├── config/
+│   │   ├── connectDB.ts   # MongoDB connection setup
+│   │   └── env.ts         # Environment variable loading & validation
+│   ├── app.ts             # Express application setup & routes
+│   └── server.ts          # Server bootstrap & graceful shutdown
+├── dist/                  # Compiled JavaScript output
+├── .env.example           # Example environment variables
 ├── package.json
 └── tsconfig.json
 ```
