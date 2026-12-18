@@ -1,6 +1,6 @@
 import express from 'express';
 import { type Request, type Response } from "express";
-import authRoutes from "./routes/authRoutes.js";
+import authRoutes from "./routes/auth.route.js";
 import { handleError } from './middlewares/errorHandler.js';
 
 const app = express();

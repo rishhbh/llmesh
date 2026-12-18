@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { googleLogin, logout } from "../controllers/authController.js";
+import { googleLogin, logout } from "../controllers/auth.controller.js";
 import { validate } from "../middlewares/validate.js";
 import { loginSchema } from "../validators/authValidator.js";
 
