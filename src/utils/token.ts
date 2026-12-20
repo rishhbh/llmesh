@@ -3,6 +3,8 @@ import type { Response } from "express";
 import { env } from "../config/env.js";
 import jwt from "jsonwebtoken";
 import { createHash } from "node:crypto";
+import type { IncomingHttpHeaders } from "node:http";
+
 
 interface User {
     _id: Types.ObjectId,
@@ -45,6 +47,18 @@ export const generateAccessToken = (user: User, res: Response) => {
     });
 
     return token;
+}
+
+export const verifyAccessToken = (token: string) => {
+    return jwt.verify(token, env.JWT_ACCESS_SECRET);
+}
+
+export const verifyRefreshToken = (token: string) => {
+    return jwt.verify(token, env.JWT_REFRESH_SECRET);
+}
+
+export const extractTokenFromReq = (headers: IncomingHttpHeaders) => {
+    const authHeader = headers.get("")
 }
 
 export const hashToken = (token: string) => {

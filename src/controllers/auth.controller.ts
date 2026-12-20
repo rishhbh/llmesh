@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import { hashToken } from '../utils/token.js';
 import { env } from '../config/env.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/token.js';
+import { clearAuthCookies } from '../utils/clearAuthCookies.js';
 
 type GoogleAuthBody = {
     credential: string
@@ -79,6 +80,15 @@ export const googleLogin = async (
     }
 }
 
-export const logout = (req: Request, res: Response, next: NextFunction) => {
+export const logout = async (req: Request, res: Response, next: NextFunction) => {
+    await User.findById(req.user._id, {
+        $unset: { refreshToken: 0 }
+    });
 
-}
+    clearAuthCookies(res);
+
+    return res.status(200).json({
+        success: true,
+        message: "Logged out successfully"
+    });
+};
