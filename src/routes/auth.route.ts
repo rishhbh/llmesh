@@ -1,7 +1,8 @@
 import { Router } from "express";
-import { googleLogin, logout } from "../controllers/auth.controller.js";
+import { googleLogin, logout, getUser, refresh } from "../controllers/auth.controller.js";
 import { validate } from "../middlewares/validate.js";
 import { loginSchema } from "../validators/authValidator.js";
+import { authenticate } from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -11,6 +12,18 @@ router.post(
     googleLogin
 );
 
-router.post("/logout", logout);
+router.get(
+    "/me",
+    authenticate,
+    getUser
+);
+
+router.post("/refresh", refresh);
+
+router.post(
+    "/logout", 
+    authenticate,
+    logout
+);
 
 export default router;

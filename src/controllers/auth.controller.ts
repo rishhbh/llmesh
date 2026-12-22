@@ -5,6 +5,9 @@ import { hashToken } from '../utils/token.js';
 import { env } from '../config/env.js';
 import { generateAccessToken, generateRefreshToken } from '../utils/token.js';
 import { clearAuthCookies } from '../utils/clearAuthCookies.js';
+import { verifyRefreshToken } from '../utils/token.js';
+import { setAuthCookies } from '../utils/cookies.js';
+import type { RequestHandler } from 'express';
 
 type GoogleAuthBody = {
     credential: string
@@ -59,11 +62,17 @@ export const googleLogin = async (
             }
         }
 
-        generateAccessToken(user, res);
-        const refreshToken = generateRefreshToken(user, res);
+        const accessToken = generateAccessToken(user);
+        const refreshToken = generateRefreshToken(user);
 
         user.refreshToken = hashToken(refreshToken);
+        
         await user.save();
+
+        setAuthCookies(res, {
+            accessToken,
+            refreshToken
+        });
 
         return res.status(200).json({
             success: true,
@@ -75,20 +84,154 @@ export const googleLogin = async (
                 picture: user.picture
             }
         });
-    } catch (error) {
-        next(error);
+    } catch (err) {
+        next(err);
     }
-}
+};
 
-export const logout = async (req: Request, res: Response, next: NextFunction) => {
-    await User.findById(req.user._id, {
-        $unset: { refreshToken: 0 }
-    });
+export const getUser = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+        }
 
-    clearAuthCookies(res);
+        const user = await User.findById(req.user.id);
 
-    return res.status(200).json({
-        success: true,
-        message: "Logged out successfully"
-    });
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                picture: user.picture
+            }
+        });
+
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const logout = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        if (!req.user?.id) {
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+        }
+
+        await User.findByIdAndUpdate(
+            req.user.id,
+            {
+                $unset: { refreshToken: 0 }
+            }
+        );
+
+        clearAuthCookies(res);
+
+        return res.status(200).json({
+            success: true,
+            message: "Logged out successfully"
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const refresh: RequestHandler = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const { refreshToken } = req.cookies ?? {};
+
+        if (!refreshToken) {
+            clearAuthCookies(res);
+
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized"
+            });
+        }
+
+        let payload;
+        try {
+            payload = verifyRefreshToken(refreshToken);
+        } catch (jwtErr) {
+            clearAuthCookies(res);
+
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized or expired refresh token",
+            });
+        }
+
+        if (typeof payload === "string" || typeof payload.id !== "string") {
+            clearAuthCookies(res);
+
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized or expired refresh token",
+            });
+        }
+
+        const user = await User.findOne({ _id: payload.id }).select("+refreshToken");
+
+        if (!user) {
+            clearAuthCookies(res);
+
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized or expired refresh token",
+            });
+        }
+
+        if (user.refreshToken !== hashToken(refreshToken)) {
+            clearAuthCookies(res);
+
+            return res.status(401).json({
+                success: false,
+                message: "Unauthorized or expired refresh token",
+            });
+        }
+
+        const newRefreshToken = generateRefreshToken(user);
+        const newAccessToken = generateAccessToken(user);
+
+        user.refreshToken = hashToken(newRefreshToken);
+
+        await user.save();
+
+        setAuthCookies(res, {
+            accessToken: newAccessToken,
+            refreshToken: newRefreshToken
+        });
+
+        return res.status(200).json({
+            success: true,
+        });
+
+    } catch (err) {
+        next(err);
+    }
 };

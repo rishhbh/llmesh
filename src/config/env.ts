@@ -7,6 +7,7 @@ const refreshSecret = process.env.JWT_REFRESH_SECRET;
 const accessSecret = process.env.JWT_ACCESS_SECRET;
 const nodeEnv = process.env.NODE_ENV;
 const encryptionBase64 = process.env.SECRET_KEY;
+const clientUrl = process.env.CLIENT_URL;
 
 if (!encryptionBase64) {
     logger.fatal("SECRET_KEY is missing.");
@@ -45,6 +46,11 @@ if (!nodeEnv) {
     process.exit(1);
 }
 
+if (!clientUrl) {
+    logger.fatal("CLIENT_URL is missing.");
+    process.exit(1);
+}
+
 export const env = {
     PORT: Number(process.env.PORT) || 11335,
     MONGODB_URI: mongoUri,
@@ -52,5 +58,6 @@ export const env = {
     JWT_ACCESS_SECRET: accessSecret,
     JWT_REFRESH_SECRET: refreshSecret,
     NODE_ENV: nodeEnv,
-    SECRET_KEY: secretKey
+    SECRET_KEY: secretKey,
+    CLIENT_URL: clientUrl
 }
