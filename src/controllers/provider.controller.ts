@@ -1,6 +1,5 @@
 import ProviderCredential from "../models/ProviderCredential.js";
 import type { Request, Response, NextFunction } from "express";
-import User from "../models/User.js";
 import { encrypt } from "../services/encryption.service.js";
 import { getAuthenticatedUserId } from "../utils/getAuthenticatedUser.js";
 
@@ -11,7 +10,7 @@ export const addCredential = async (
 ) => {
     try {
         const userId = getAuthenticatedUserId(req);
-        
+
         const { credential, provider, label } = req.body;
         const encryptedKey = encrypt(credential);
 
@@ -98,28 +97,35 @@ export const updateCredentials = async (
 ) => {
     try {
         const userId = getAuthenticatedUserId(req);
-        const { credentials, label } = req.body;
+        const { credential, label } = req.body;
 
-        const credential = await ProviderCredential.findOne({
+        const existingCredential = await ProviderCredential.findOne({
             _id: req.params.id,
             userId
         });
 
-        if (!credential) {
+        if (!existingCredential) {
             return res.status(404).json({
                 success: false,
                 message: "Credential not found"
             });
         }
 
-        credential.encryptedKey = encrypt(credentials);
-        credential.label = label;
+        existingCredential.encryptedKey = encrypt(credential);
+        existingCredential.label = label;
 
-        await credential.save();
-        
+        await existingCredential.save();
+
         return res.status(200).json({
             success: true,
-            message: "Updated credential successfully."
+            message: "Updated credential successfully.",
+            data: {
+                id: existingCredential._id,
+                provider: existingCredential.provider,
+                label: existingCredential.label,
+                status: existingCredential.status,
+                createdAt: existingCredential.createdAt
+            }
         });
 
     } catch (err) {

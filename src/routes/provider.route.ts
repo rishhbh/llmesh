@@ -10,7 +10,6 @@ import { providerSchema, updateSchema } from "../validators/provider.validator.j
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.js";
 
-
 const router = Router();
 
 router.post(
