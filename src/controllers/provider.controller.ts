@@ -10,20 +10,13 @@ export const addCredential = async (
     next: NextFunction
 ) => {
     try {
-        const user = await User.findById(req.user?.id);
-
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                message: "User not found"
-            });
-        }
-
+        const userId = getAuthenticatedUserId(req);
+        
         const { credential, provider, label } = req.body;
         const encryptedKey = encrypt(credential);
 
         const newProvider = await ProviderCredential.create({
-            userId: user._id,
+            userId,
             provider,
             label,
             encryptedKey,
@@ -53,14 +46,7 @@ export const getCredentials = async (
     next: NextFunction
 ) => {
     try {
-        const userId = req.user?.id;
-
-        if (!userId) {
-            return res.status(401).json({
-                success: false,
-                message: "Unauthorized"
-            });
-        }
+        const userId = getAuthenticatedUserId(req);
 
         const credentials = await ProviderCredential.find({ userId })
             .select("-__v -userId -encryptedKey");
@@ -69,6 +55,71 @@ export const getCredentials = async (
             success: true,
             count: credentials.length,
             credentials
+        });
+
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const getCredential = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const userId = getAuthenticatedUserId(req);
+
+        const credential = await ProviderCredential.findOne({
+            _id: req.params.id,
+            userId
+        }).select("-__v -encryptedKey -userId");
+
+        if (!credential) {
+            return res.status(404).json({
+                success: false,
+                message: "Credential not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            credential
+        });
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const updateCredentials = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+) => {
+    try {
+        const userId = getAuthenticatedUserId(req);
+        const { credentials, label } = req.body;
+
+        const credential = await ProviderCredential.findOne({
+            _id: req.params.id,
+            userId
+        });
+
+        if (!credential) {
+            return res.status(404).json({
+                success: false,
+                message: "Credential not found"
+            });
+        }
+
+        credential.encryptedKey = encrypt(credentials);
+        credential.label = label;
+
+        await credential.save();
+        
+        return res.status(200).json({
+            success: true,
+            message: "Updated credential successfully."
         });
 
     } catch (err) {
