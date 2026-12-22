@@ -12,7 +12,8 @@ const providerCredentialSchema = new Schema({
     },
     encryptedKey: {
         type: String,
-        required: true
+        required: true,
+        select: false
     },
     label: {
         type: String
