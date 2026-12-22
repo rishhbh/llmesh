@@ -1,9 +1,11 @@
 import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
+import { env } from "../config/env.js";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
+const secretKey = env.SECRET_KEY;
 
-export const encrypt = (apiKey: string, secretKey: string) => {
+export const encrypt = (apiKey: string) => {
     const iv = randomBytes(IV_LENGTH);
     const cipher = createCipheriv(ALGORITHM, secretKey, iv);
 
@@ -17,7 +19,7 @@ export const encrypt = (apiKey: string, secretKey: string) => {
     return Buffer.concat([iv, authTag, encryptedKey]).toString('base64');
 };
 
-export const decrypt = (encryptedPayload: string, secretKey: string) => {
+export const decrypt = (encryptedPayload: string) => {
     const data = Buffer.from(encryptedPayload, 'base64');
 
     const iv = data.subarray(0, IV_LENGTH);
@@ -33,4 +35,4 @@ export const decrypt = (encryptedPayload: string, secretKey: string) => {
     ]);
 
     return decrypted.toString('utf-8');
-}
+};

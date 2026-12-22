@@ -1,10 +1,11 @@
 import express from 'express';
 import { type Request, type Response } from "express";
-import authRoutes from "./routes/auth.route.js";
 import { handleError } from './middlewares/errorHandler.js';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env.js';
+import authRoutes from "./routes/auth.route.js";
+import providerRoutes from "./routes/provider.route.js"
 
 const app = express();
 
@@ -24,6 +25,7 @@ app.get("/api/v1/health", (_req: Request, res: Response) => {
 });
 
 app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/provider', providerRoutes);
 
 app.use(handleError);
 

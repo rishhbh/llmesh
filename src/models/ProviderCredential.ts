@@ -17,20 +17,16 @@ const providerCredentialSchema = new Schema({
     label: {
         type: String
     },
-    authTag: {
-        type: String,
-        required: true,
-    },
-    iv: {
-        type: String,
-        required: true
-    },
     status: {
         type: String,
         enum: ["active", "disabled", "invalid"],
         default: "active"
     }
-});
+},
+    {
+        timestamps: true
+    }
+);
 
 providerCredentialSchema.index({ userId: 1, provider: 1 });
 
